@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulation réseau · MIAGE Amiens</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f3f6fb; color: #172f51; font: 16px/1.5 system-ui, sans-serif; accent-color: #235fc6 }
+  main { max-width: 570px; padding: 0 18px; margin: clamp(24px, 8vh, 85px) auto }
+  small { font-size: 11px; font-weight: 750; color: #245ac0; letter-spacing: 1.4px }
+  h1 { margin: 4px 0 20px; font-size: clamp(26px, 6vw, 36px); letter-spacing: -1px }
+  section { background: white; border-radius: 18px; box-shadow: 0 4px 24px #10284908; border: 1px solid #dfe5ee; padding: clamp(16px, 5vw, 28px) }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0 }
+  label, .scale, .row { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+  label { cursor: pointer; font-weight: 600 }
+  .switch { font-size: 18px; padding-bottom: 20px; border-bottom: 1px solid #e4e9f1; margin-bottom: 20px }
+  input { margin: 0; cursor: pointer; flex: none }
+  input[role=switch] { appearance: none; width: 48px; height: 28px; padding: 4px; background: #8392a6; border-radius: 15px }
+  input[role=switch]::before { content: ""; display: block; width: 20px; height: 20px; background: white; border-radius: 50% }
+  input[role=switch]:checked { background: #235fc6 }
+  input[role=switch]:checked::before { transform: translateX(20px) }
+  input:focus-visible { outline: 3px solid #5691f3; outline-offset: 3px }
+  input[type=range] { width: 100%; margin-top: 12px }
+  output { color: #245ac0; font-size: 20px; font-weight: 700 }
+  .scale, p { font-size: 14px; color: #526882 }
+  .profile { margin: 22px 0 16px; justify-content: flex-start; font-size: 15px }
+  #decale { width: 18px; height: 18px }
+  #delais { background: #f3f6fb; padding: 12px 16px; border-radius: 10px }
+  .row { font-size: 13px; font-variant-numeric: tabular-nums; margin: 6px 0 }
+  .row span { width: 48px }
+  .row strong { width: 69px; text-align: right }
+  .bar { flex: 1; background: #e0e7f2; border-radius: 8px; overflow: hidden }
+  i { display: block; background: #316bd3; height: 6px }
+  #etat { font-size: 14px; font-weight: 650; color: #12604c; margin: 18px 0 0 }
+  #etat.erreur { color: #ae3030 }
+</style>
+<main>
+  <small>MIAGE AMIENS · TD M1</small>
+  <h1>Simulation réseau</h1>
+  <section>
+    <fieldset id="options" disabled>
+      <label class="switch">Ralentir l’API <input id="actif" type="checkbox" role="switch"></label>
+      <label for="duree">Délai ajouté <output id="valeur" for="duree"></output></label>
+      <input id="duree" type="range" min="100" max="5000" step="100" value="2800" aria-label="Délai ajouté">
+      <div class="scale"><span>0,1 s</span><span>5 s</span></div>
+      <label class="profile"><input type="checkbox" id="decale">Varier le délai selon le parcours</label>
+    </fieldset>
+    <div id="delais" hidden></div>
+    <p id="etat" role="status">Connexion au serveur…</p>
+  </section>
+  <p>Le réglage s’applique aux prochaines requêtes de tous les onglets reliés à ce serveur. Les inscriptions sont conservées.</p>
+</main>
+<script>
+  const byId = id => document.getElementById(id)
+  const actif = byId('actif'), duree = byId('duree'), decale = byId('decale')
+  const etat = byId('etat'), options = byId('options'), delais = byId('delais')
+  function afficherDuree() {
+    const texte = (duree.valueAsNumber / 1000).toLocaleString('fr-FR') + ' s'
+    byId('valeur').value = texte
+    duree.setAttribute('aria-valuetext', texte)
+  }
+  function afficher(r) {
+    actif.checked = r.actif
+    duree.value = r.delaiMs
+    decale.checked = r.decale
+    afficherDuree()
+    delais.hidden = !r.actif || !r.decale
+    delais.replaceChildren()
+    for (const [nom, ms] of Object.entries(r.delais)) {
+      const row = document.createElement('div')
+      row.className = 'row'
+      row.innerHTML = '<span></span><div class="bar"><i></i></div><strong></strong>'
+      row.querySelector('span').textContent = nom === 'autres' ? 'Autres' : nom
+      row.querySelector('i').style.width = (100 * ms / r.delaiMs) + '%'
+      row.querySelector('strong').textContent = ms.toLocaleString('fr-FR') + ' ms'
+      delais.append(row)
+    }
+    options.disabled = false
+    etat.className = ''
+    etat.textContent = r.actif ? 'Ralentissement actif' : 'Réseau normal · Aucun délai ajouté'
+  }
+  let file = Promise.resolve()
+  function synchroniser(ecriture) {
+    const init = ecriture ? {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ actif: actif.checked, delaiMs: duree.valueAsNumber, decale: decale.checked })
+    } : {}
+    const requete = file = file.then(async () => {
+      const reponse = await fetch('/reseau/config', init)
+      if (!reponse.ok) throw Error()
+      const reglage = await reponse.json()
+      if (requete === file) afficher(reglage)
+    }).catch(() => {
+      etat.className = 'erreur'
+      etat.textContent = 'Réglage non vérifié. Vérifiez le serveur et rechargez cette page.'
+    })
+  }
+  duree.oninput = afficherDuree
+  options.onchange = () => synchroniser(true)
+  window.onfocus = () => synchroniser(false)
+  synchroniser(false)
+</script>
+</html>

@@ -1,4 +1,5 @@
 import { test, expect, afterAll, spyOn } from "bun:test"
+import { reglageInitial } from "../packages/back/src/td/reseau"
 process.env.DATABASE_PATH = ":memory:"
 const { seed } = await import("../packages/back/src/td/seed")
 const { start } = await import("../packages/back/src/td/server")
@@ -189,4 +190,89 @@ test("deux confirmations concurrentes, un seul succès", async () => {
     optionIds: d.optionIds,
     version: d.version + 1,
   })
+})
+
+test("réseau réglable à chaud, sans perdre les choix ni la version", async () => {
+  const path = "/reseau/config"
+  const changer = (body: unknown) =>
+    api(path, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+  const config = await get(path)
+  expect(config.actif).toBe(false)
+  expect(await (await api("/reseau")).text()).toContain("Ralentir l’API")
+  const avant = await read(1)
+  try {
+    const lent = { actif: true, delaiMs: 200, decale: false }
+    expect((await changer(lent)).status).toBe(200)
+    expect((await get(path)).delais).toEqual({
+      IDD: 200,
+      ITD: 200,
+      OSIE: 200,
+      autres: 200,
+    })
+    for (const delaiMs of [-1, 0, "50", null, 5001, 201]) {
+      expect((await changer({ ...lent, delaiMs })).status).toBe(400)
+    }
+    expect((await get(path)).delaiMs).toBe(200)
+    const debut = performance.now()
+    const resultats = await Promise.all(
+      [get("/api/parcours"), put(1, cible, true), read(1)].map(async (p) => {
+        const reponse = await p
+        expect(performance.now() - debut).toBeGreaterThanOrEqual(180)
+        return reponse
+      }),
+    )
+    expect(resultats[1].status).toBe(503)
+    expect(resultats[2]).toEqual(avant)
+    await changer({ ...lent, decale: true, delaiMs: 500 })
+    const ordre: number[] = []
+    const lecture = async (id: number) => {
+      await get("/api/parcours/" + id + "/programme")
+      ordre.push(id)
+    }
+    await Promise.all([lecture(2), lecture(1), lecture(3)])
+    expect(ordre).toEqual([3, 1, 2])
+  } finally {
+    await changer(config)
+  }
+  expect(await get(path)).toEqual(config)
+  expect(await read(1)).toEqual(avant)
+})
+
+test("--lent avec une durée fixe ralentit toutes les lectures et écritures", async () => {
+  expect(reglageInitial([]).actif).toBe(false)
+  expect(reglageInitial(["--lent"]).decale).toBe(true)
+  expect(reglageInitial(["--lent=1,5"]).delaiMs).toBe(1500)
+  expect(reglageInitial(["--lent", "0.1"]).delaiMs).toBe(100)
+  expect(reglageInitial(["--lent", "5"]).delaiMs).toBe(5000)
+  for (const valeur of ["-1", "0", "0.01", "5.1", "3s", "abc", ""])
+    expect(() => reglageInitial(["--lent", valeur])).toThrow()
+  const autre = start(0, reglageInitial(["--lent", "3"]))
+  try {
+    const r = await (await fetch(new URL("/reseau/config", autre.url))).json()
+    expect(r.delais).toEqual({ ITD: 3000, IDD: 3000, OSIE: 3000, autres: 3000 })
+  } finally {
+    autre.stop(true)
+  }
+})
+
+test("--lent conserve ses délais et reste indépendant des autres serveurs", async () => {
+  const autre = start(0, true)
+  try {
+    const reglages = await (
+      await fetch(new URL("/reseau/config", autre.url))
+    ).json()
+    expect(reglages.delais).toEqual({
+      ITD: 2800,
+      IDD: 1400,
+      OSIE: 150,
+      autres: 1200,
+    })
+    expect((await get("/reseau/config")).actif).toBe(false)
+  } finally {
+    autre.stop(true)
+  }
 })
