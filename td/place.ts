@@ -8,7 +8,7 @@ if (sam.etudiant?.email !== "sam@example.test")
   throw Error("Jeu de données du TD absent.")
 const libere = Bun.argv.includes("--liberer")
 const choix = libere
-  ? { parcoursId: 1, optionIds: [7, 9] }
+  ? { parcoursId: 1, optionIds: [12, 9] }
   : { parcoursId: 2, optionIds: [6, 8] }
 const res = await fetch(url, {
   method: "PUT",
@@ -22,5 +22,5 @@ if (!res.ok) {
   console.log(
     libere
       ? "Sam est revenu en IDD."
-      : "Sam occupe la place de Cybersécurité en ITD.",
+      : "Sam occupe la dernière place en 3D et VR en ITD.",
   )

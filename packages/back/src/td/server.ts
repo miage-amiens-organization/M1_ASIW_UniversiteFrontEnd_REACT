@@ -1,3 +1,4 @@
+import { decrire } from "./maquette"
 import { swaggerPage } from "../openapi"
 import {
   getAllParcours,
@@ -52,9 +53,19 @@ export function start(port: number, slow = false) {
       "/openapi.json": () => json(contrat),
       "/api/etudiants": { GET: () => json(getAllEtudiants()) },
       "/api/etudiants/:id": { GET: handle(getEtudiantById) },
-      "/api/parcours": { GET: () => json(getAllParcours()) },
-      "/api/parcours/:id": { GET: handle(getParcoursById) },
-      "/api/parcours/:id/inscrits": { GET: handle(getParcoursWithInscrits) },
+      "/api/parcours": { GET: () => json(getAllParcours().map(decrire)) },
+      "/api/parcours/:id": {
+        GET: handle((id) => {
+          const p = getParcoursById(id)
+          return p && decrire(p)
+        }),
+      },
+      "/api/parcours/:id/inscrits": {
+        GET: handle((id) => {
+          const p = getParcoursWithInscrits(id)
+          return p && decrire(p)
+        }),
+      },
       "/api/parcours/:id/ues": {
         GET: handle((id) => getParcoursById(id) && getUesForParcours(id)),
       },

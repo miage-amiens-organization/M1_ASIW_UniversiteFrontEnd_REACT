@@ -1,4 +1,14 @@
 import { openapi } from "../openapi"
+const parcoursM2 = {
+  type: "object",
+  properties: {
+    ...openapi.components.schemas.Parcours.properties,
+    nomParcours: { type: "string", enum: ["IDD", "ITD", "OSIE"] },
+    anneeFormation: { type: "integer", enum: [2] },
+    intituleParcours: { type: "string" },
+    maquetteUrl: { type: "string", format: "uri" },
+  },
+}
 const id = {
   name: "id",
   in: "path",
@@ -12,7 +22,7 @@ const unite = {
   type: "object",
   properties: {
     id: entier,
-    numeroUe: { type: "string" },
+    numeroUe: { type: "string", example: "BC05_C07_R03_ITD_IDD" },
     intitule: { type: "string" },
     ects: entier,
     obligatoire: { type: "boolean" },
@@ -54,12 +64,27 @@ const lecture = (summary: string, schema: object) => ({
 const get = openapi.paths
 export const contrat = {
   openapi: "3.0.3",
-  info: { title: "TD · Inscriptions pédagogiques", version: "1.0.0" },
+  info: {
+    title: "TD · MIAGE Amiens · Inscriptions en M2",
+    version: "1.1.0",
+    description:
+      "Extrait des parcours IDD, ITD et OSIE. Les options, crédits par enseignement, créneaux, places et dossiers sont fictifs.",
+  },
   paths: {
     "/api/etudiants": { get: get["/api/etudiants"].get },
     "/api/etudiants/{id}": { get: get["/api/etudiants/{id}"].get },
-    "/api/parcours": { get: get["/api/parcours"].get },
-    "/api/parcours/{id}": { get: get["/api/parcours/{id}"].get },
+    "/api/parcours": {
+      get: {
+        summary: "Parcours de M2 en présentiel",
+        responses: {
+          200: {
+            description: "Parcours",
+            content: json({ type: "array", items: parcoursM2 }),
+          },
+        },
+      },
+    },
+    "/api/parcours/{id}": { get: lecture("Parcours de M2", parcoursM2) },
     "/api/parcours/{id}/inscrits": {
       get: get["/api/parcours/{id}/inscrits"].get,
     },
@@ -68,7 +93,7 @@ export const contrat = {
       get: lecture("Programme et places disponibles", {
         type: "object",
         properties: {
-          parcours: openapi.components.schemas.Parcours,
+          parcours: parcoursM2,
           ectsRequis: entier,
           ues,
         },

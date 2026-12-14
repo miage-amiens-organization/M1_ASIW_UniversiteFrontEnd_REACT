@@ -1,3 +1,4 @@
+import { decrire } from "./maquette"
 import { db } from "../server/db"
 import { getEtudiantById } from "../server/services/etudiant/etudiants.service"
 import { getParcoursById } from "../server/services/parcours/parcours.service"
@@ -57,7 +58,7 @@ export function programme(id: number) {
     )
     .all(id)
     .map((u) => ({ ...u, obligatoire: Boolean(u.obligatoire) }))
-  return { parcours, ectsRequis: 30, ues }
+  return { parcours: decrire(parcours), ectsRequis: 30, ues }
 }
 export function inscription(id: number) {
   const etudiant = getEtudiantById(id)

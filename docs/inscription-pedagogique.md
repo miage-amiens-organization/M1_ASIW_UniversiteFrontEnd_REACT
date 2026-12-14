@@ -1,6 +1,18 @@
-# Modifier une inscription pédagogique
+# MIAGE Amiens · Modifier une inscription en M2
 
-Alice est en IDD. Elle souhaite comparer les parcours et changer ses options. La scolarité veut connaître les UE conservées, retirées et ajoutées avant toute confirmation. Elle peut aussi garder le parcours actuel et modifier uniquement les options.
+Alice prépare son M2 à Amiens. Son dossier indique IDD. Elle envisage ITD et souhaite garder le cours sur les API d’IA. Lina, déjà en ITD, hésite entre ce parcours et OSIE. La scolarité veut connaître les enseignements conservés, retirés et ajoutés avant confirmation. Il faut aussi pouvoir changer ses options dans son parcours actuel.
+
+## Les trois parcours en présentiel
+
+Après le M1 commun, la [MIAGE d’Amiens](<https://miage-amiens.fr/wp-content/uploads/2026/01/Presentation-MIAGE-2026_27.pdf>) propose trois parcours de M2 en présentiel. Chaque lien renvoie à la maquette UPJV.
+
+| Parcours | Intitulé | Exemples présents dans le TD |
+| --- | --- | --- |
+| [IDD](https://www.u-picardie.fr/formation/catalogue/master-methodes-informatiques-appliquees-gestion-entreprises/master-ingenierie-donnees-decision-m2) | Ingénierie des données et de la décision | Machine Learning, analyse et fouille de données, outils pour la BI |
+| [ITD](https://www.u-picardie.fr/formation/catalogue/master-methodes-informatiques-appliquees-gestion-entreprises/master-ingenierie-transformation-digitale-m2) | Ingénierie de la transformation digitale | Architectures microservices, applications 3D et VR |
+| [OSIE](https://www.u-picardie.fr/formation/catalogue/master-methodes-informatiques-appliquees-gestion-entreprises/master-organisation-systemes-dinformation-lentreprise-m2) | Organisation des systèmes d’information de l’entreprise | Audit des SI, conduite du changement, workflows |
+
+**Simulation pédagogique.** Les 14 ressources sont extraites des maquettes. Leurs codes et leurs rattachements aux parcours reprennent le catalogue. Le TD appelle ces ressources « UE » et leur attribue des règles fictives pour un semestre de 30 ECTS. La répartition entre les 21 crédits imposés et les 9 crédits au choix, les horaires, les capacités et les dossiers sont inventés pour l’exercice.
 
 ## Démarrage
 
@@ -28,15 +40,17 @@ Ce serveur expose les lectures utiles au TD. La seule écriture disponible est l
 | Requête | Résultat |
 | --- | --- |
 | GET /api/etudiants | Alice (1), Sam (2), Lina (3) |
-| GET /api/parcours | IDD (1), ITD (2), Web (3) |
+| GET /api/parcours | IDD (1), ITD (2), OSIE (3) |
 | GET /api/etudiants/1/inscription | etudiant, parcoursId, version, optionIds, ues réellement suivies |
 | GET /api/parcours/2/programme | parcours, ectsRequis, ues proposées |
 | GET /api/parcours/2/inscrits | parcours avec sa liste inscrits |
 | PUT /api/etudiants/1/inscription | inscription complète après validation |
 
+Chaque parcours fournit son sigle dans `nomParcours`, son intitulé dans `intituleParcours` et le lien vers la maquette dans `maquetteUrl`. Les trois parcours ont `anneeFormation = 2`.
+
 Chaque UE du programme fournit `id`, `numeroUe`, `intitule`, `ects`, `obligatoire`, `creneau`, `capacite` et `placesRestantes`. Une capacité et un nombre de places à `null` indiquent une absence de limite. Une option complète peut être conservée par son titulaire dans le même parcours. Consulter un programme ne réserve aucune place.
 
-Exemple de confirmation pour Alice vers ITD, avec Cloud computing et UX Design. Transmettez la version du dossier lu et la liste complète des options choisies, sans les UE obligatoires.
+Exemple de confirmation pour Alice vers ITD, avec les enseignements « Architectures en couches » et « Intégrer des API d’IA dans une application ». Transmettez la version du dossier lu et la liste complète des options choisies, sans les UE obligatoires.
 
 ```json
 { "parcoursId": 2, "optionIds": [7, 8], "version": 1 }
@@ -55,7 +69,8 @@ Le serveur renvoie 200 et la nouvelle version, ou une erreur structurée avec `c
 
 ## Essais à réaliser une fois le parcours nominal terminé
 
-- Ouvrez deux dossiers dans deux onglets. Préparez pour Alice et Sam la même demande en ITD avec Cybersécurité et UX Design. Confirmez d’abord Sam. Essayez ensuite de terminer l’inscription d’Alice.
+- Ouvrez deux dossiers dans deux onglets. Préparez pour Alice et Sam la même demande en ITD avec « Développer des applications 3D et VR » et « Intégrer des API d’IA dans une application ». Confirmez d’abord Sam. Essayez ensuite de terminer l’inscription d’Alice.
+- Faites passer Lina d’ITD à OSIE en conservant « Architectures en couches ». Vérifiez que le récapitulatif correspond à son inscription personnelle.
 - Ouvrez deux fois le même dossier. Enregistrez une modification dans chaque onglet et expliquez le résultat.
 - Relancez l’API avec `bun run td:back --lent`. Changez rapidement de destination et essayez de confirmer deux fois.
 - Pour simuler une interruption avant écriture, envoyez l’en-tête `X-TD-Panne: 1` sur un PUT. Retirez-le pour la tentative suivante.

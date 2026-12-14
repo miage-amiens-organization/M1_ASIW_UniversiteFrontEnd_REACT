@@ -1,4 +1,5 @@
 import { db, initDatabase } from "../server/db"
+import { parcoursM2, ressources, troncCommun } from "./maquette"
 
 // Données du TD uniquement. Une base neuve par lancement, aucun reset sur disque.
 export function seed() {
@@ -25,56 +26,49 @@ export function seed() {
    PRIMARY KEY(etudiant_id,ue_id),
    FOREIGN KEY(parcours_id,ue_id) REFERENCES offre(parcours_id,ue_id)
  );
- INSERT INTO parcours(id,nomParcours) VALUES (1,'IDD'),(2,'ITD'),(3,'Web');
+ `)
+    for (const { id, nomParcours } of parcoursM2) {
+      db.run(
+        "INSERT INTO parcours(id,nomParcours,anneeFormation) VALUES (?,?,2)",
+        [id, nomParcours],
+      )
+    }
+    db.exec(`
  INSERT INTO etudiants(id,prenom,nom,email,parcours_id) VALUES
  (1,'Alice','Martin','alice@example.test',1),(2,'Sam','Durand','sam@example.test',1),
  (3,'Lina','Petit','lina@example.test',2);
  INSERT INTO dossiers(etudiant_id) VALUES (1),(2),(3);
  `)
-    const units: [string, number, string][] = [
-      ["Architecture web", 6, "Lun 08h"],
-      ["Bases de données", 6, "Mar 08h"],
-      ["Anglais", 3, "Mer 08h"],
-      ["Statistiques", 6, "Jeu 08h"],
-      ["Systèmes distribués", 6, "Jeu 08h"],
-      ["Cybersécurité", 6, "Lun 14h"],
-      ["Cloud computing", 6, "Mar 14h"],
-      ["UX Design", 3, "Mer 14h"],
-      ["Intelligence artificielle", 3, "Lun 14h"],
-      ["Machine learning", 6, "Ven 14h"],
-      ["Accessibilité", 6, "Jeu 08h"],
-      ["Design d’interface", 3, "Ven 08h"],
-    ]
-    units.forEach(([title, ects], i) => {
+    for (const [key, [code, titre, ects]] of Object.entries(ressources)) {
+      const id = Number(key)
       db.run("INSERT INTO ues(id,numeroUe,intitule) VALUES (?,?,?)", [
-        i + 1,
-        "UE" + (101 + i),
-        title,
+        id,
+        code,
+        titre,
       ])
-      db.run("INSERT INTO credits VALUES (?,?)", [i + 1, ects])
-    })
-    const programs = [
-      [1, 2, 3, 4, 10, 7, 8, 9],
-      [1, 2, 3, 5, 6, 7, 8, 9],
-      [1, 2, 3, 11, 7, 10, 12, 9],
-    ]
-    programs.forEach((ids, i) =>
-      ids.forEach((id, j) => {
+      db.run("INSERT INTO credits VALUES (?,?)", [id, ects])
+    }
+    for (const { id, specialite, options } of parcoursM2) {
+      const obligatoires: number[] = [...troncCommun, specialite]
+      for (const ue of [...obligatoires, ...options]) {
+        const res = ressources[ue]
+        if (!res) throw Error("Ressource inconnue " + ue)
+        const [, , , creneau, capacite] = res
         db.run("INSERT INTO ue_parcours(ue_id,parcours_id) VALUES (?,?)", [
+          ue,
           id,
-          i + 1,
         ])
         db.run("INSERT INTO offre VALUES (?,?,?,?,?)", [
-          i + 1,
           id,
-          j < 4 ? 1 : 0,
-          units[id - 1]![2],
-          id === 6 ? 1 : null,
+          ue,
+          Number(obligatoires.includes(ue)),
+          creneau,
+          capacite ?? null,
         ])
-      }),
-    )
+      }
+    }
     db.exec(
-      "INSERT INTO choix VALUES (1,1,10),(1,1,8),(2,1,7),(2,1,9),(3,2,7),(3,2,8)",
+      "INSERT INTO choix VALUES (1,1,10),(1,1,8),(2,1,12),(2,1,9),(3,2,7),(3,2,8)",
     )
   })()
 }

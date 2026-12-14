@@ -3,9 +3,9 @@
 Support de TD : React 19, TypeScript, Vite, TanStack Query, Tailwind CSS ; API Bun et SQLite.
 Le front est volontairement un squelette : les CRUD font partie du travail des étudiants.
 
-## TD d’inscription pédagogique
+## TD d’inscription pédagogique · MIAGE Amiens
 
-**[Ouvrir le sujet et le contrat HTTP](docs/inscription-pedagogique.md)**. Pour ce TD, démarrez `bun run td:back` à la place de `bun run dev:back`. Le serveur charge les données fictives en mémoire à chaque lancement. Le front reste à réaliser.
+**[Ouvrir le sujet et le contrat HTTP](docs/inscription-pedagogique.md)**. Pour ce TD, démarrez `bun run td:back` à la place de `bun run dev:back`. Le serveur charge trois parcours de M2 (IDD, ITD et OSIE) et un extrait des enseignements d’Amiens. Les dossiers et les règles de choix sont fictifs. Le front reste à réaliser.
 
 ## Démarrer le CRUD habituel
 
