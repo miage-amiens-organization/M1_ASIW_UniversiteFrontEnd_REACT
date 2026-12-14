@@ -3,7 +3,11 @@
 Support de TD : React 19, TypeScript, Vite, TanStack Query, Tailwind CSS ; API Bun et SQLite.
 Le front est volontairement un squelette : les CRUD font partie du travail des étudiants.
 
-## Démarrer
+## TD d’inscription pédagogique
+
+**[Ouvrir le sujet et le contrat HTTP](docs/inscription-pedagogique.md)**. Pour ce TD, démarrez `bun run td:back` à la place de `bun run dev:back`. Le serveur charge les données fictives en mémoire à chaque lancement. Le front reste à réaliser.
+
+## Démarrer le CRUD habituel
 
 Prérequis : Git et Bun (vérifications effectuées avec Bun 1.3.4).
 Depuis la racine du dépôt :
